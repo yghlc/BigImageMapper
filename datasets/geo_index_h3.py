@@ -121,7 +121,6 @@ def get_h3_id_from_filename(file_path):
         raise ValueError(f"No H3 ID found in filename: {file_path}")
     if len(matches) > 1:
         raise ValueError(f"Multiple H3 IDs found in filename: {file_path}")
-
     return matches[0]
 
 

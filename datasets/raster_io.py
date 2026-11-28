@@ -447,7 +447,7 @@ def read_raster_one_band_np(raster_path,band=1,boundary=None):
         return data, src.nodata
 
 def save_numpy_array_to_rasterfile(numpy_array, save_path, ref_raster, format='GTiff', nodata=None,
-                                   compress=None, tiled=None, bigtiff=None,boundary=None,verbose=True ):
+                                   compress=None, tiled=None, bigtiff=None,boundary=None,transform=None,verbose=True ):
     '''
     save a numpy to file, the numpy has the same projection and extent with ref_raster
     Args:
@@ -456,6 +456,7 @@ def save_numpy_array_to_rasterfile(numpy_array, save_path, ref_raster, format='G
         ref_raster:
         format:
         boundary: (xoff,yoff ,xsize, ysize)
+        transform: if not None, it will overwrite the transform in the ref_raster, and boundary will be ignored.
 
     Returns:
 
@@ -504,6 +505,8 @@ def save_numpy_array_to_rasterfile(numpy_array, save_path, ref_raster, format='G
             window = boundary_to_window(boundary)
             new_transform = src.window_transform(window)
             out_meta.update(transform=new_transform)
+        if transform is not None:
+            out_meta.update(transform=transform)
 
         colorinterp = [src.colorinterp[idx] for idx in range(src.count)]
         # print(colorinterp)

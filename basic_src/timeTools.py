@@ -54,12 +54,20 @@ def get_yeardate_yyyymmdd(in_string, pattern='[0-9]{8}',format='%Y%m%d'):
         return None
     return datetime_list[0]
 
-def get_now_time_str(fromat="%Y%m%d_%H%M%S"):
-    return datetime.now().strftime(fromat)
+def get_now_time_str(format="%Y%m%d_%H%M%S"):
+    return datetime.now().strftime(format)
+
+def get_now_date_str(format="%Y%m%d"):
+    return datetime.now().strftime(format)
 
 def str2date(date_str,format = '%Y%m%d'):
     date_obj = datetime.strptime(date_str, format)
     return date_obj
+
+def isoformat_str_2_datetime(iso_str):
+    # input is a format like:  "2021-06-14T05:47:46.000000000"
+    dt_obj = datetime.fromisoformat(iso_str)
+    return dt_obj
 
 def date2str(date, format='%Y%m%d'):
     return date.strftime(format)

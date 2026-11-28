@@ -74,6 +74,13 @@ def array_stats(in_array, stats, nodata,range=None):
 
 def read_raster_data_img_list(idx, polygon, image_tiles, img_tile_polygons, nodata=None,
                             band = 1,all_touched=True, tile_min_overlap=None):
+    
+    out_image, out_transform, _ = read_raster_data_img_list_geo(idx, polygon, image_tiles, img_tile_polygons, nodata=nodata,
+                            band = band,all_touched=all_touched, tile_min_overlap=tile_min_overlap)
+    return out_image
+
+def read_raster_data_img_list_geo(idx, polygon, image_tiles, img_tile_polygons, nodata=None,
+                            band = 1,all_touched=True, tile_min_overlap=None):
     overlap_index = vector_gpd.get_poly_index_within_extent(img_tile_polygons, polygon,min_overlap_area=tile_min_overlap)
     image_list = [image_tiles[item] for item in overlap_index]
 
@@ -99,7 +106,9 @@ def read_raster_data_img_list(idx, polygon, image_tiles, img_tile_polygons, noda
             raise IOError('error, obtain a mosaic (%s) failed'%save_path)
 
         # read the raster
-        out_image, out_nodata = raster_io.read_raster_one_band_np(save_path,band=band)
+        # as "read_raster_in_polygons_mask" only read one band, so "band=1", not "band=band"
+        out_image, out_nodata = raster_io.read_raster_one_band_np(save_path,band=1)
+        out_tran = raster_io.get_transform_from_file(save_path)
         # remove temporal raster
         tmp_saved_files.append(save_path)
         for item in tmp_saved_files:
@@ -110,7 +119,7 @@ def read_raster_data_img_list(idx, polygon, image_tiles, img_tile_polygons, noda
         # return None           # dont return None, we cause error, let array_stats or other functions to handle the empty array
         out_image = np.array([])
 
-    return out_image
+    return out_image, out_tran, nodata
 
 def zonal_stats_one_polygon(idx, polygon, image_tiles, img_tile_polygons, stats, nodata=None,range=None,
                             band = 1,all_touched=True, tile_min_overlap=None):
