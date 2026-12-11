@@ -37,7 +37,9 @@ h3ID_column_name = 'h3_id_8'
 def save_true_positive_to_folder(result_dir, h3_id, ground_truth='ground_truth', overlap_ratio_list=[], geo_center_list=[]):
     h3_grid_dir = os.path.join(result_dir, h3_id)
     if os.path.isdir(h3_grid_dir) is False:
-        io_function.mkdir(h3_grid_dir)
+        # io_function.mkdir(h3_grid_dir)
+        basic.outputlogMessage(f'Warning, {h3_grid_dir} does not exist, do not save ground truth validation result')
+        return
     validate_json = os.path.join(h3_grid_dir, f'validated_{h3_id}.json')
 
     if len(geo_center_list) > 0:
