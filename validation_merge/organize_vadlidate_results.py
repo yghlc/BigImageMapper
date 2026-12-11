@@ -22,6 +22,7 @@ from datetime import datetime
 import basic_src.io_function as io_function
 # import basic_src.map_projection as map_projection
 import datasets.vector_gpd as vector_gpd
+import datasets.raster_io as raster_io
 import shapely
 from shapely.strtree import STRtree
 from shapely.errors import TopologicalError # Or TopologyException
@@ -33,17 +34,42 @@ from pathlib import Path
 
 h3ID_column_name = 'h3_id_8'
 
-def save_true_positive_to_folder(result_dir, h3_id, ground_truth='ground_truth', overlap_ratio_list=[]):
+def save_true_positive_to_folder(result_dir, h3_id, ground_truth='ground_truth', overlap_ratio_list=[], geo_center_list=[]):
     h3_grid_dir = os.path.join(result_dir, h3_id)
     if os.path.isdir(h3_grid_dir) is False:
         io_function.mkdir(h3_grid_dir)
     validate_json = os.path.join(h3_grid_dir, f'validated_{h3_id}.json')
+
+    if len(geo_center_list) > 0:
+        # find an image with geo-refernce as refrence to convert geo_center_list to pixel coordinates
+        s2_png_list = io_function.get_file_list_by_pattern(h3_grid_dir, 's2*.png')    # find a s2 image with geo-reference as reference
+        if len(s2_png_list) == 0:
+            basic.outputlogMessage(f'Warning, No S2 image with geo-reference in {h3_grid_dir}, cannot convert geo center to relative pixel coordinates')
+            target_points = []
+        else:
+            s2_png = s2_png_list[0]  # take the first S2 image as reference
+            img_transform = raster_io.get_transform_from_file(s2_png)
+            height,  width,  band_count, _ = raster_io.get_height_width_bandnum_dtype(s2_png)
+            # convert geo_center_list to pixel coordiates such as [(x0,y0), (x1, y1)] (ranging from 0 to 1)
+            x, y = [], []
+            for pt in geo_center_list:
+                x.append(pt.x)
+                y.append(pt.y)
+            # target_points_geo = [(pt.x, pt.y) for pt in geo_center_list]
+            pixel_xs, pixel_ys = raster_io.geo_xy_to_pixel_xy(x, y, img_transform)
+            target_points = [(xi/width, yi/height) for xi, yi in zip(pixel_xs, pixel_ys)]
+            # print(f'Debugging target_points for {h3_id}:', target_points)
+    else:
+        target_points = []
+
+
     validate_dict = json.load(open(validate_json,'r')) if os.path.isfile(validate_json) else {}
     validate_dict['h3ID'] = h3_id
     # will overwrite if user already exists
     validate_dict[ground_truth] = {
         'ValidateResult': 'TP',
         'targetCount': len(overlap_ratio_list),
+        'targetPoints': target_points,
         'saved_time': datetime.now().isoformat()
 
     }
@@ -100,6 +126,7 @@ def validate_against_ground_truth(grid_vector_path, ground_truth_shp_list, resul
             inter_or_touch_list = tree.query(grid_poly)
             if len(inter_or_touch_list) > 0:
                 area_ratio_list = []
+                geo_center_list = []
                 b_true_pos = False
                 for inter_idx in inter_or_touch_list:
                     try:
@@ -114,6 +141,7 @@ def validate_against_ground_truth(grid_vector_path, ground_truth_shp_list, resul
                     if area_ratio > min_overlap_per:
                         b_true_pos = True
                         area_ratio_list.append(area_ratio)
+                        geo_center_list.append(gt_box_polygons[inter_idx].centroid)
 
                 # testing
                 # if h3id=="880510a99bfffff":
@@ -121,7 +149,7 @@ def validate_against_ground_truth(grid_vector_path, ground_truth_shp_list, resul
                 #     print(area_ratio_list)
                 #     sys.exit(1)
                 if b_true_pos:
-                    save_true_positive_to_folder(result_dir, h3id, ground_truth=gt_shp_basename, overlap_ratio_list=area_ratio_list)
+                    save_true_positive_to_folder(result_dir, h3id, ground_truth=gt_shp_basename, overlap_ratio_list=area_ratio_list, geo_center_list=geo_center_list)
 
 
 def test_validate_against_ground_truth():
