@@ -34,6 +34,16 @@ from pathlib import Path
 
 h3ID_column_name = 'h3_id_8'
 
+def get_first_check_time(previous_user_input):
+    # Previously, we did not save first_check_time, so if the saved_time is earlier than the current first_check_time,
+    # treat it as the first check time
+    saved_time = previous_user_input.get('saved_time')
+    first_check_time = previous_user_input.get('first_check_time') or datetime.now().isoformat()
+    if saved_time and saved_time < first_check_time:
+        first_check_time = saved_time
+
+    return first_check_time
+
 def save_true_positive_to_folder(result_dir, h3_id, ground_truth='ground_truth', overlap_ratio_list=[], geo_center_list=[]):
     h3_grid_dir = os.path.join(result_dir, h3_id)
     if os.path.isdir(h3_grid_dir) is False:
@@ -68,10 +78,12 @@ def save_true_positive_to_folder(result_dir, h3_id, ground_truth='ground_truth',
     validate_dict = json.load(open(validate_json,'r')) if os.path.isfile(validate_json) else {}
     validate_dict['h3ID'] = h3_id
     # will overwrite if user already exists
+    first_check_time = get_first_check_time(validate_dict.get(ground_truth, {}))
     validate_dict[ground_truth] = {
         'ValidateResult': 'TP',
         'targetCount': len(overlap_ratio_list),
         'targetPoints': target_points,
+        'first_check_time': first_check_time,
         'saved_time': datetime.now().isoformat()
 
     }
