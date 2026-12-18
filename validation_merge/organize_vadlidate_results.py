@@ -361,6 +361,10 @@ def main(options, args):
     if len(ground_truths) > 0:
         validate_against_ground_truth(grid_path, ground_truths, val_result_dir, min_overlap_per=0.3)
 
+    if options.check_ground_truth_only:
+        print('Check ground truth only mode enabled, skip copying png files and saving results')
+        return
+
     # copy files in validate json to the shape folders
     validate_json_list = io_function.get_file_list_by_pattern(val_result_dir,'*/validated*.json')
     if len(validate_json_list) > 0:
@@ -394,6 +398,10 @@ if __name__ == '__main__':
     parser.add_option("-g", "--ground_truths",
                       action="append", dest="ground_truths",  default=[],
                       help="the file path of ground truth, for multiple ground truth, set this option for multiple times ")
+
+    parser.add_option("-c", "--check_ground_truth_only",
+                      action="store_true", dest="check_ground_truth_only",  default=False,
+                      help="only check against ground truth without saving results and copying png files")
 
 
     (options, args) = parser.parse_args()
